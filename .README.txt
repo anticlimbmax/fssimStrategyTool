@@ -1,0 +1,151 @@
+================================================================================
+PIT STRATEGY TOOL - USER GUIDE
+================================================================================
+
+A MATLAB-based telemetry regression and Monte Carlo pit strategy optimization
+tool built for the 2026/27 Formula Student Sim Race Series (Lotus 2-Eleven at
+Slovakia Ring).
+
+
+--------------------------------------------------------------------------------
+1. PREREQUISITES & SETUP
+--------------------------------------------------------------------------------
+
+1. Software Requirements:
+   - MATLAB (R2021a or newer).
+
+2. Installation:
+   - Extract strategyTool into a working directory.
+   - Open MATLAB and set your Current Folder to the extracted strategyTool/ directory.
+
+--------------------------------------------------------------------------------
+2. PREPARING PRACTICE TELEMETRY DATA
+--------------------------------------------------------------------------------
+
+The tool expects a CSV telemetry export from your simulator practice sessions
+(e.g., slovakiaaaaaa.csv).
+
+Recommended Practice Run Plan:
+To get accurate model fits within limited simulator time:
+1. Fuel Baseline Run: Complete at least 4-5 clean flying laps at race pace to
+   establish baseline fuel burn (L/lap) and fuel-mass sensitivity (s/kg).
+2. Tyre Degradation Stint: Run a continuous stint of 8+ laps on a single tyre
+   set to capture linear/non-linear tyre wear (s/lap).
+3. Pit Lane Calibration: Perform at least one full pit-lane entry, stationary
+   stop (tyre change + refuel), and exit so the tool can measure fixed pit
+   loss and refuelling speed (s/L).
+
+Required Telemetry Channels:
+Ensure your CSV export contains the standard telemetry columns expected by
+requiredChannels.m and loadTelemetry.m (such as lap number, lap time, fuel
+level, tyre wear/age, and pit lane flags).
+
+
+--------------------------------------------------------------------------------
+3. RUNNING THE TOOL
+--------------------------------------------------------------------------------
+
+1. Open MATLAB and run the main entry script from the Command Window:
+
+   runStrategyTool
+
+   (Alternatively, inspect defaultConfig.m first if you need to adjust race
+   durations, tank capacity, max fuel saving %, or Monte Carlo simulation
+   count).
+
+2. When prompted (or configured in runStrategyTool.m), point the tool to your
+   practice telemetry .csv file.
+   - To test the interface without telemetry data, use makeDemoTelemetry.m.
+
+3. Once execution finishes, the interactive Pit Strategy Tool GUI
+   (strategyGUI.m) will launch automatically.
+
+
+--------------------------------------------------------------------------------
+4. NAVIGATING THE GUI TABS
+--------------------------------------------------------------------------------
+
+Tab 1: Overview
+- Displays a high-level summary table across all three race formats (25 min,
+  40 min, and 60 min).
+- Shows the Recommended Strategy, predicted Race Time, required Fuel Saving %,
+  Max Fuel Load, Max Tyre Age, and how much slower the Best Alternative stop
+  count is.
+
+Tab 2: Data & model
+- Left Plot (Lap Filtering): Visualizes all imported practice laps categorized
+  into race pace (blue), push (red), and excluded (grey - incomplete laps or
+  pit in/out laps).
+- Right Plot (Tyre & Fuel Regression): Displays fuel-corrected lap times
+  against tyre age with a 90% confidence band.
+- Diagnostics Box (Bottom): Check the Fuel/Age VIF (collinearity warning if
+  too high), fitted base lap time, fuel effect (k), tyre wear slope (a1), lap
+  noise (sigma), and measured pit loss parameters.
+
+Tabs 3-5: 25 min race, 40 min race, 60 min race
+Each race tab provides full strategy breakdown and interactive testing:
+- Plan Selector / What-If Bar (Top):
+  Select any viable strategy from the dropdown, or manually enter custom Stops
+  (end of lap), Fuel saving %, New tyres at each stop, and Extra fuel (L),
+  then click Apply (or Reset to return to the recommended plan).
+- Strategy Table (Middle):
+  Ranks all viable strategies by race time and Monte Carlo performance,
+  displaying MC mean regret (s) and MC P(fastest) (win probability across
+  5,000 random races).
+- 4-Panel Telemetry & Robustness Plots (Bottom):
+  1. Lap Time: Predicted lap-by-lap pace including pit-stop spikes.
+  2. Fuel Plan: Mid-lap fuel in tank vs. the 38 L tank limit (shows a red
+     dashed warning line if running without fuel saving would run dry).
+  3. Tyre Age: Stint tyre age compared against the oldest tyre age tested in
+     practice (dotted horizontal line).
+  4. Robustness (Monte Carlo): Bar chart showing mean regret (bars) and
+     90th-percentile worst-case regret (* markers) across randomized race
+     conditions.
+- Engineering Notes Box (Bottom): Lists fuel targets per lap, caution flags
+  (e.g., tyre age extrapolation beyond practice data), and exact reasons why
+  other stop counts were rejected.
+
+
+--------------------------------------------------------------------------------
+5. KEY CONFIGURATION PARAMETERS (defaultConfig.m)
+--------------------------------------------------------------------------------
+
+If track rules or car parameters change, edit defaultConfig.m before running:
+- tankCap: Maximum fuel tank capacity in litres (default: 38.0 L).
+- maxFuelSavePct: Maximum allowed lift-and-coast / short-shift saving
+  (default: 6%).
+- fuelSaveCost: Lap time penalty per 1% of fuel saved (default: 0.10 s/lap).
+- nMC: Number of Monte Carlo race simulations (default: 5000).
+
+
+--------------------------------------------------------------------------------
+6. FILE STRUCTURE REFERENCE
+--------------------------------------------------------------------------------
+
+- runStrategyTool.m
+  Main execution script that orchestrates loading, fitting, simulation, and
+  GUI launch.
+
+- defaultConfig.m
+  Central configuration for car limits, race lengths, and Monte Carlo settings.
+
+- loadTelemetry.m / buildLapTable.m
+  Parses raw practice CSV data and structures lap-by-lap metrics.
+
+- classifyLaps.m / diagnoseLaps.m
+  Filters out pit/invalid laps and classifies push vs. race pace laps.
+
+- fitModels.m / robustLS.m
+  Fits fuel mass and tyre wear regression models and checks VIF.
+
+- measurePitLoss.m / pitStopTable.m
+  Extracts fixed pit-lane loss and variable refuelling rate (s/L).
+
+- enumerateStrategies.m / evalStrategies.m
+  Generates all legal pit combinations and computes deterministic race times.
+
+- runMonteCarlo.m
+  Runs 5,000 perturbed race simulations to calculate P(fastest) and regret.
+
+- strategyGUI.m
+  Builds the interactive multi-tab MATLAB user interface.
